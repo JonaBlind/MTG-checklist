@@ -212,10 +212,12 @@
     <select id="deckSelect"></select>
     <button class="btn pri" onclick="openM('mNew')">+ List</button>
     <button class="btn" onclick="openM('mImpList')">Import List</button>
+    <button class="btn" id="syncBtn" onclick="syncAllMetadata()">Sync Meta</button>
     <button class="btn" onclick="openBak()">Backup</button>
   </div>
   <div class="plab">
     <span id="pTxt">0 / 0 cards</span>
+    <span id="syncStatus">Meta: cached/local</span>
     <span id="pPct">0%</span>
   </div>
   <div class="pbar"><div class="pfill" id="pFill"></div></div>
@@ -245,7 +247,7 @@
 <main id="out"></main>
 
 <div class="disclaimer">
-  Unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved/endorsed by Wizards. Card data and images are fetched directly from Scryfall API.
+  Unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card data, prices, and images are fetched directly from Scryfall API (not endorsed by Scryfall).
 </div>
 
 <div class="bar">
@@ -683,6 +685,14 @@ async function previewCard(e, i) {
     }
     const oracle = data.oracle_text || (data.card_faces ? data.card_faces.map(f => `${f.name}: ${f.oracle_text || ""}`).join("\n\n") : "");
     document.getElementById("prevMeta").textContent = `${data.set_name} (${(data.set || "").toUpperCase()} #${data.collector_number || ""}) · ${data.type_line || ""}`;
+    applyScryfallCardToEntry(c, data, { overwriteFields: true, reclassifyCategory: false });
+    META_CACHE[metaKey(c)] = { ...c.meta };
+    saveMetaCache();
+    save();
+    render();
+    const priceEur = data.prices && data.prices.eur ? ` · €${data.prices.eur}` : "";
+    const priceUsd = data.prices && data.prices.usd ? ` · $${data.prices.usd}` : "";
+    document.getElementById("prevMeta").textContent = `${data.set_name} (${(data.set || "").toUpperCase()} #${data.collector_number || ""}) · ${data.type_line || ""}${priceEur}${priceUsd}`;
     if (oracle) {
       txt.textContent = oracle;
       txt.style.display = "block";
@@ -859,8 +869,185 @@ function rsBak() {
   }
 }
 
+
+const META_K = "mtg_scryfall_meta_v1";
+const META_TTL = 24 * 60 * 60 * 1000;
+let META_CACHE = {};
+let SYNCING = false;
+
+function loadMetaCache() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(META_K) || "{}");
+    if (raw && typeof raw === "object") META_CACHE = raw;
+  } catch (_) { META_CACHE = {}; }
+}
+
+function saveMetaCache() {
+  try { localStorage.setItem(META_K, JSON.stringify(META_CACHE)); } catch (_) {}
+}
+
+function mapRarity(r, typeLine) {
+  if (/basic land/i.test(typeLine || "")) return "L";
+  const m = { mythic: "M", rare: "R", uncommon: "U", common: "C" };
+  return m[(r || "").toLowerCase()] || "R";
+}
+
+function mapCategory(typeLine, existingCat) {
+  if (existingCat === "Commander" || existingCat === "Wishlist") return existingCat;
+  const tl = (typeLine || "").toLowerCase();
+  if (tl.includes("land")) return "Lands";
+  if (tl.includes("creature")) return "Creatures";
+  if (tl.includes("instant") || tl.includes("sorcery")) return "Spells";
+  if (tl.includes("artifact") || tl.includes("enchantment") || tl.includes("battle") || tl.includes("planeswalker")) {
+    return "Artifacts & Enchantments";
+  }
+  return existingCat || "General";
+}
+
+function metaKey(card) {
+  return `${(card.name || "").toLowerCase()}|${(card.set || "").toLowerCase()}|${(card.num || "").toLowerCase()}`;
+}
+
+function applyScryfallCardToEntry(card, data, opts = {}) {
+  if (!data) return;
+  const rarity = mapRarity(data.rarity, data.type_line);
+  const imgs = data.image_uris || (data.card_faces && data.card_faces[0] && data.card_faces[0].image_uris) || {};
+  const oracle = data.oracle_text || (data.card_faces ? data.card_faces.map(f => `${f.name}: ${f.oracle_text || ""}`).join("\n\n") : "");
+  card.meta = {
+    rarity,
+    set: (data.set || card.set || "").toUpperCase(),
+    num: data.collector_number || card.num || "",
+    setName: data.set_name || "",
+    typeLine: data.type_line || "",
+    manaCost: data.mana_cost || "",
+    oracle,
+    imgUrl: imgs.grid || imgs.normal || imgs.jpeg || "",
+    artist: data.artist || "",
+    prices: data.prices || {},
+    updatedAt: Date.now()
+  };
+  if (opts.overwriteFields) {
+    card.rarity = rarity;
+    if (data.set) card.set = data.set.toUpperCase();
+    if (data.collector_number) card.num = String(data.collector_number);
+    if (opts.reclassifyCategory) {
+      card.category = mapCategory(data.type_line, card.category);
+    }
+  }
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function fetchScryfallBatch(identifiers) {
+  const res = await fetch("https://api.scryfall.com/cards/collection", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json;q=0.9,*/*;q=0.8"
+    },
+    body: JSON.stringify({ identifiers })
+  });
+  if (res.status === 429) {
+    throw new Error("RATE_LIMIT");
+  }
+  if (!res.ok) throw new Error("HTTP_" + res.status);
+  return res.json();
+}
+
+async function syncAllMetadata(force = false) {
+  if (SYNCING || !navigator.onLine) {
+    if (!navigator.onLine) document.getElementById("syncStatus").textContent = "Meta: offline";
+    return;
+  }
+  SYNCING = true;
+  const statusEl = document.getElementById("syncStatus");
+  const btn = document.getElementById("syncBtn");
+  if (btn) btn.disabled = true;
+
+  const d = cur();
+  const now = Date.now();
+  const toFetch = [];
+
+  d.cards.forEach((c, idx) => {
+    const k = metaKey(c);
+    const cached = META_CACHE[k];
+    if (!force && cached && (now - (cached.updatedAt || 0)) < META_TTL) {
+      applyScryfallCardToEntry(c, {
+        rarity: cached.rarity === "L" ? "common" : ({ M: "mythic", R: "rare", U: "uncommon", C: "common" }[cached.rarity] || "rare"),
+        set: cached.set,
+        collector_number: cached.num,
+        set_name: cached.setName,
+        type_line: cached.typeLine,
+        mana_cost: cached.manaCost,
+        oracle_text: cached.oracle,
+        image_uris: cached.imgUrl ? { grid: cached.imgUrl } : undefined,
+        artist: cached.artist,
+        prices: cached.prices
+      }, { overwriteFields: true, reclassifyCategory: false });
+      return;
+    }
+    const cleanName = (c.name || "").split("//")[0].trim();
+    const idObj = (c.set && c.num)
+      ? { set: c.set.toLowerCase(), collector_number: String(c.num) }
+      : { name: cleanName };
+    toFetch.push({ idx, idObj, key: k });
+  });
+
+  if (!toFetch.length) {
+    save();
+    render();
+    statusEl.textContent = "Meta: Scryfall (24h cache)";
+    SYNCING = false;
+    if (btn) btn.disabled = false;
+    return;
+  }
+
+  let done = 0;
+  try {
+    for (let i = 0; i < toFetch.length; i += 75) {
+      const chunk = toFetch.slice(i, i + 75);
+      statusEl.textContent = `Syncing ${done}/${toFetch.length}...`;
+      const payload = await fetchScryfallBatch(chunk.map(x => x.idObj));
+      const found = payload.data || [];
+      const notFound = payload.not_found || [];
+
+      for (const item of chunk) {
+        const match = found.find(f =>
+          (item.idObj.set && item.idObj.collector_number &&
+            f.set && f.collector_number &&
+            f.set.toLowerCase() === item.idObj.set &&
+            String(f.collector_number) === String(item.idObj.collector_number)) ||
+          (f.name && f.name.toLowerCase().startsWith((d.cards[item.idx].name || "").split("//")[0].trim().toLowerCase()))
+        );
+        if (match) {
+          const card = d.cards[item.idx];
+          applyScryfallCardToEntry(card, match, { overwriteFields: true, reclassifyCategory: false });
+          META_CACHE[item.key] = { ...card.meta };
+        }
+      }
+      done += chunk.length;
+      if (i + 75 < toFetch.length) await sleep(550);
+    }
+    saveMetaCache();
+    save();
+    render();
+    statusEl.textContent = "Meta: Scryfall synced";
+  } catch (err) {
+    if (err && err.message === "RATE_LIMIT") {
+      statusEl.textContent = "Meta: rate-limited (wait 30s)";
+    } else {
+      statusEl.textContent = "Meta: partial/offline";
+    }
+  } finally {
+    SYNCING = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+loadMetaCache();
 load();
 render();
+setTimeout(() => syncAllMetadata(false), 400);
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
