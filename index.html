@@ -204,8 +204,8 @@
   #prevMeta { font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 8px; }
   #prevText { font-size: 13px; color: var(--text); white-space: pre-wrap; line-height: 1.45; background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid var(--border); }
 
-.cpips{display:inline-flex;align-items:center;gap:3px;margin-right:6px;vertical-align:middle}
-.cpip{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;font-size:9px;font-weight:700;line-height:1;border:1px solid rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.cpips{display:inline-flex;align-items:center;gap:4px;margin-left:6px;vertical-align:middle}
+.cpip{display:inline-flex;align-items:center;justify-content:center;width:11px;height:11px;border-radius:999px;font-size:7px;font-weight:800;line-height:1;border:1px solid rgba(0,0,0,.45);box-shadow:0 0 0 1px rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.22)}
 .cpip-W{background:#f8f6e8;color:#1f1c14}
 .cpip-U{background:#2b7de9;color:#fff}
 .cpip-B{background:#3a3542;color:#f3effa}
@@ -844,8 +844,7 @@ function extractColors(data) {
   const order = ["W", "U", "B", "R", "G"];
   const set = new Set(raw.map(x => String(x || "").toUpperCase()));
   const ordered = order.filter(c => set.has(c));
-  if (ordered.length > 1) return ["M"];
-  if (ordered.length === 1) return ordered;
+  if (ordered.length >= 1) return ordered;
   const tl = (data.type_line || "").toLowerCase();
   if (tl.includes("land")) return [];
   return ["C"];
@@ -1036,6 +1035,43 @@ setTimeout(() => syncAllMetadata(false), 400);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
+</script>
+<script>
+(function attachBlipObserver() {
+  const run = () => {
+    try {
+      if (typeof cur !== "function" || typeof renderColorPips !== "function") return;
+      const d = cur();
+      if (!d || !Array.isArray(d.cards)) return;
+      document.querySelectorAll("#list .row, .card-row, [data-card-id], .card, .item, li").forEach(el => {
+        const nameTarget = el.querySelector(".name, .cname, .title, .card-name");
+        if (!nameTarget) return;
+        const rawName = (nameTarget.textContent || "").trim().toLowerCase();
+        const card = d.cards.find(x => (x.name || "").trim().toLowerCase() === rawName);
+        if (!card) return;
+        const colors = (card.meta && card.meta.colors) || card.colors || [];
+        const html = renderColorPips(colors);
+        const next = nameTarget.nextElementSibling;
+        const existing = next && next.classList && next.classList.contains("cpips") ? next : null;
+        if (!html) {
+          if (existing) existing.remove();
+          return;
+        }
+        if (!existing) {
+          nameTarget.insertAdjacentHTML("afterend", html);
+        } else if (existing.outerHTML !== html) {
+          existing.outerHTML = html;
+        }
+      });
+    } catch (_) {}
+  };
+  window.addEventListener("DOMContentLoaded", () => {
+    const target = document.getElementById("list") || document.body;
+    const obs = new MutationObserver(() => setTimeout(run, 30));
+    obs.observe(target, { childList: true, subtree: true });
+    setTimeout(run, 150);
+  });
+})();
 </script>
 </body>
 </html>
