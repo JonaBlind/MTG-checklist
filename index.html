@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
-<title>MTG Deck Checklist — Bard, King of Dale (B3)</title>
+<title>MTG Deck Checklist</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -294,7 +294,7 @@
     </div>
     <div class="fld">
       <label>Paste Decklist (supports Moxfield, Arena, headers like Commander/Creatures, set/num, [M/R/U/C/L], or JSON)</label>
-      <textarea id="iPaste" rows="8" placeholder="Commander&#10;1 Bard, King of Dale (HOB) 144 [R]&#10;&#10;Creatures&#10;1 Archmage Emeritus (STX) 37 [R]&#10;1x Sol Ring"></textarea>
+      <textarea id="iPaste" rows="8" placeholder="Commander&#10;1 Sol Ring (EOC) 57 [R]&#10;&#10;Creatures&#10;1 Arcane Signet (EOC) 53 [C]&#10;1x Command Tower"></textarea>
     </div>
     <div class="fld" style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)">
       <label style="margin:0;white-space:nowrap">Default Rarity:</label>
@@ -343,6 +343,8 @@
     <h3>Backup / Restore JSON</h3>
     <div class="fld"><textarea id="bData" rows="7"></textarea></div>
     <div class="acts">
+      <button class="btn" onclick="cpTxtList()">Copy TXT (Set+Name)</button>
+      <button class="btn" onclick="dlTxtList()">Download .txt</button>
       <button class="btn" onclick="dlBak()">Download .json</button>
       <button class="btn" onclick="document.getElementById('fBak').click()">Upload .json</button>
       <input type="file" id="fBak" accept=".json,application/json" style="display:none" onchange="upBak(event)">
@@ -369,108 +371,16 @@
 const K = "mtg_chk_v1";
 const SEED = [
   {
-    id: "bard",
-    name: "Bard, King of Dale (B3)",
+    id: "deck-1",
+    name: "New Deck",
     type: "deck",
-    cards: [
-      { qty: 1, name: "Bard, King of Dale", set: "HOB", num: "144", rarity: "R", category: "Commander", checked: false },
-
-      { qty: 1, name: "Alisaie Leveilleur", set: "FIC", num: "9", rarity: "R", category: "Creatures", checked: false },
-      { qty: 1, name: "Alphinaud Leveilleur", set: "FIC", num: "140", rarity: "R", category: "Creatures", checked: false },
-      { qty: 1, name: "Archmage Emeritus", set: "STX", num: "37", rarity: "R", category: "Creatures", checked: false },
-      { qty: 1, name: "Cathar Commando", set: "INR", num: "15", rarity: "C", category: "Creatures", checked: false },
-      { qty: 1, name: "Clinquant Skymage", set: "FDN", num: "33", rarity: "U", category: "Creatures", checked: false },
-      { qty: 1, name: "Hermes, Overseer of Elpis", set: "FIC", num: "36", rarity: "R", category: "Creatures", checked: false },
-      { qty: 1, name: "Kithkeeper", set: "ECL", num: "23", rarity: "R", category: "Creatures", checked: false },
-      { qty: 1, name: "Kykar, Zephyr Awakener", set: "FDN", num: "122", rarity: "M", category: "Creatures", checked: false },
-      { qty: 1, name: "Mischievous Mystic", set: "FDN", num: "47", rarity: "U", category: "Creatures", checked: false },
-      { qty: 1, name: "Spell Queller", set: "INR", num: "248", rarity: "R", category: "Creatures", checked: false },
-      { qty: 1, name: "Tataru Taru", set: "FIC", num: "30", rarity: "R", category: "Creatures", checked: false },
-      { qty: 1, name: "The Wandering Rescuer", set: "DSK", num: "351", rarity: "M", category: "Creatures", checked: false },
-      { qty: 1, name: "Torrential Gearhulk", set: "FIC", num: "272", rarity: "M", category: "Creatures", checked: false },
-      { qty: 1, name: "Urianger Augurelt", set: "FIC", num: "96", rarity: "R", category: "Creatures", checked: false },
-
-      { qty: 1, name: "Brainsurge", set: "MH3", num: "53", rarity: "U", category: "Spells", checked: false },
-      { qty: 1, name: "Champions from Beyond", set: "FIC", num: "11", rarity: "R", category: "Spells", checked: false },
-      { qty: 1, name: "Cleansing Nova", set: "FIC", num: "235", rarity: "R", category: "Spells", checked: false },
-      { qty: 1, name: "Commit // Memory", set: "AKH", num: "211", rarity: "R", category: "Spells", checked: false },
-      { qty: 1, name: "Deep Analysis", set: "TDC", num: "150", rarity: "C", category: "Spells", checked: false },
-      { qty: 1, name: "Dig Through Time", set: "FIC", num: "263", rarity: "R", category: "Spells", checked: false },
-      { qty: 1, name: "Disdainful Stroke", set: "SOA", num: "17", rarity: "C", category: "Spells", checked: false },
-      { qty: 1, name: "Final Judgment", set: "PLST", num: "BOK-4", rarity: "R", category: "Spells", checked: false },
-      { qty: 1, name: "Fumigate", set: "EOC", num: "65", rarity: "R", category: "Spells", checked: false },
-      { qty: 1, name: "Glimmerburst", set: "DSK", num: "62", rarity: "C", category: "Spells", checked: false },
-      { qty: 1, name: "Hop to It", set: "SOA", num: "6", rarity: "U", category: "Spells", checked: false },
-      { qty: 1, name: "Impulse", set: "DMR", num: "56", rarity: "C", category: "Spells", checked: false },
-      { qty: 1, name: "Into the Story", set: "ELD", num: "50", rarity: "U", category: "Spells", checked: false },
-      { qty: 1, name: "Memory Deluge", set: "INR", num: "75", rarity: "R", category: "Spells", checked: false },
-      { qty: 1, name: "Opt", set: "FDN", num: "512", rarity: "C", category: "Spells", checked: false },
-      { qty: 1, name: "Rite of Replication", set: "PLST", num: "ZEN-61", rarity: "R", category: "Spells", checked: false },
-      { qty: 1, name: "Sleight of Hand", set: "SOA", num: "22", rarity: "C", category: "Spells", checked: false },
-      { qty: 1, name: "Spell Pierce", set: "SOA", num: "23", rarity: "C", category: "Spells", checked: false },
-      { qty: 1, name: "Spell Snare", set: "ECL", num: "71", rarity: "U", category: "Spells", checked: false },
-      { qty: 1, name: "Stroke of Midnight", set: "TDC", num: "132", rarity: "U", category: "Spells", checked: false },
-      { qty: 1, name: "Sublime Epiphany", set: "PLST", num: "M21-74", rarity: "M", category: "Spells", checked: false },
-      { qty: 1, name: "Swords to Plowshares", set: "FIC", num: "256", rarity: "U", category: "Spells", checked: false },
-      { qty: 1, name: "Think Twice", set: "FDN", num: "315", rarity: "C", category: "Spells", checked: false },
-      { qty: 1, name: "Unfathomable Truths", set: "MH3", num: "77", rarity: "C", category: "Spells", checked: false },
-      { qty: 1, name: "Vanquish the Horde", set: "INR", num: "49", rarity: "R", category: "Spells", checked: false },
-
-      { qty: 1, name: "Andúril, Flame of the West", set: "LTR", num: "236", rarity: "R", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Arcane Signet", set: "EOC", num: "53", rarity: "C", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Archaeomancer's Map", set: "FIC", num: "230", rarity: "R", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Authority of the Consuls", set: "FIC", num: "232", rarity: "R", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Brainstone", set: "DSC", num: "242", rarity: "U", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Cathars' Crusade", set: "INR", num: "17", rarity: "R", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Clachan Festival", set: "ECL", num: "10", rarity: "U", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Coveted Jewel", set: "PLST", num: "C18-54", rarity: "R", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Dazzling Theater // Prop Room", set: "DSK", num: "3", rarity: "R", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Marble Diamond", set: "CLB", num: "446", rarity: "C", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Mind Stone", set: "CLB", num: "325", rarity: "C", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Prismatic Lens", set: "OTC", num: "264", rarity: "C", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Propaganda", set: "PLST", num: "C16-94", rarity: "U", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Relic of Legends", set: "PLST", num: "DMU-236", rarity: "U", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Sol Ring", set: "EOC", num: "57", rarity: "U", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Sting, the Glinting Dagger", set: "LTR", num: "250", rarity: "R", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Strixhaven Skycoach", set: "SOS", num: "252", rarity: "U", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Summon: Good King Mog XII", set: "FIC", num: "26", rarity: "R", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Talisman of Progress", set: "SCD", num: "283", rarity: "U", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Thought Vessel", set: "PLST", num: "CM2-224", rarity: "C", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Witness Protection", set: "FDN", num: "168", rarity: "C", category: "Artifacts & Enchantments", checked: false },
-      { qty: 1, name: "Worn Powerstone", set: "MH3", num: "298", rarity: "U", category: "Artifacts & Enchantments", checked: false },
-
-      { qty: 1, name: "Adarkar Wastes", set: "EOC", num: "147", rarity: "R", category: "Lands", checked: false },
-      { qty: 1, name: "Ash Barrens", set: "FIC", num: "374", rarity: "C", category: "Lands", checked: false },
-      { qty: 1, name: "Cephalid Coliseum", set: "TDC", num: "349", rarity: "U", category: "Lands", checked: false },
-      { qty: 1, name: "Command Tower", set: "EOC", num: "59", rarity: "C", category: "Lands", checked: false },
-      { qty: 1, name: "Demolition Field", set: "M3C", num: "335", rarity: "U", category: "Lands", checked: false },
-      { qty: 1, name: "Evolving Wilds", set: "PLST", num: "C18-245", rarity: "C", category: "Lands", checked: false },
-      { qty: 1, name: "Exotic Orchard", set: "BLC", num: "131", rarity: "R", category: "Lands", checked: false },
-      { qty: 1, name: "Glacial Fortress", set: "BLC", num: "307", rarity: "R", category: "Lands", checked: false },
-      { qty: 1, name: "Hydroelectric Specimen // Hydroelectric Laboratory", set: "MH3", num: "240", rarity: "U", category: "Lands", checked: false },
-      { qty: 1, name: "Idyllic Beachfront", set: "FIC", num: "404", rarity: "C", category: "Lands", checked: false },
-      { qty: 9, name: "Island", set: "ECL", num: "270", rarity: "L", category: "Lands", checked: false },
-      { qty: 1, name: "Mistrise Village", set: "TDM", num: "261", rarity: "R", category: "Lands", checked: false },
-      { qty: 1, name: "Path of Ancestry", set: "CMR", num: "353", rarity: "C", category: "Lands", checked: false },
-      { qty: 10, name: "Plains", set: "SOS", num: "273", rarity: "L", category: "Lands", checked: false },
-      { qty: 1, name: "Port Town", set: "AFC", num: "255", rarity: "R", category: "Lands", checked: false },
-      { qty: 1, name: "Prairie Stream", set: "TDC", num: "384", rarity: "R", category: "Lands", checked: false },
-      { qty: 1, name: "Scavenger Grounds", set: "CMM", num: "1027", rarity: "R", category: "Lands", checked: false },
-      { qty: 1, name: "Sink into Stupor // Soporific Springs", set: "MH3", num: "241", rarity: "U", category: "Lands", checked: false },
-      { qty: 1, name: "Skycloud Expanse", set: "C20", num: "312", rarity: "R", category: "Lands", checked: false },
-      { qty: 1, name: "Suppression Ray // Orderly Plaza", set: "MH3", num: "260", rarity: "U", category: "Lands", checked: false },
-      { qty: 1, name: "Urza's Saga", set: "MH2", num: "259", rarity: "R", category: "Lands", checked: false }
-    ]
+    cards: []
   },
   {
-    id: "wish",
+    id: "wish-1",
     name: "Cards Wanted / Wishlist",
     type: "wishlist",
-    cards: [
-      { qty: 1, name: "Teferi's Ageless Insight", set: "M21", num: "76", rarity: "R", category: "Wishlist", checked: false },
-      { qty: 1, name: "The Council of Four", set: "CLB", num: "271", rarity: "R", category: "Wishlist", checked: false },
-      { qty: 1, name: "Rhystic Study", set: "WOT", num: "25", rarity: "R", category: "Wishlist", checked: false }
-    ]
+    cards: []
   }
 ];
 
@@ -842,6 +752,32 @@ function dlBak() {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "mtg-checklist-backup.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function exportTxtList() {
+  const d = cur();
+  return d.cards.map(c => {
+    const name = (c.meta && c.meta.set ? c.name : c.name || "").trim();
+    const set = ((c.meta && c.meta.set) || c.set || "").trim().toUpperCase();
+    return set ? `(${set}) ${name}` : name;
+  }).filter(Boolean).join("\n");
+}
+
+function cpTxtList() {
+  const txt = exportTxtList();
+  navigator.clipboard.writeText(txt).then(() => alert("Copied TXT list (Set + Name)!"));
+}
+
+function dlTxtList() {
+  const d = cur();
+  const txt = exportTxtList();
+  const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  const slug = (d.name || "deck").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "deck";
+  a.download = `${slug}-scryfall.txt`;
   a.click();
   URL.revokeObjectURL(a.href);
 }
