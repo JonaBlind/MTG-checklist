@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<title>MTG Deck Checklist — Bard, King of Dale (B3)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --hover: #334155;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accentD: #0284c7;
+    --ok: #10b981;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(15, 23, 42, 0.97);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px;
+  }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .row:last-child { margin-bottom: 0; }
+  select, input, textarea {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+  #deckSelect { flex: 1; font-weight: 600; min-width: 0; }
+  .btn {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:active { opacity: 0.8; }
+  .btn.pri { background: var(--accentD); border-color: var(--accent); color: #fff; }
+  .btn.del { color: #fca5a5; border-color: #7f1d1d; }
+  .plab { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .pbar { height: 8px; background: var(--surface); border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+  .pfill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--ok)); width: 0%; transition: width 0.2s ease; }
+  .pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; align-items: center; }
+  .pill {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pill.active { background: var(--accentD); color: #fff; border-color: var(--accent); }
+  main { padding: 10px 12px; max-width: 720px; margin: 0 auto; }
+  .cat {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 14px 0 6px 2px;
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+  }
+  .card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s, opacity 0.15s;
+  }
+  .card:active { background: var(--hover); }
+  .card.checked { opacity: 0.52; background: #131c2e; }
+  .chk {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .card.checked .chk { background: var(--ok); border-color: var(--ok); }
+  .info { flex: 1; min-width: 0; }
+  .title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card.checked .title { text-decoration: line-through; color: var(--muted); }
+  .meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .b { font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 5px; flex-shrink: 0; }
+  .r-M { background: rgba(234, 88, 12, 0.2); color: #fb923c; border: 1px solid #ea580c; }
+  .r-R { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid #ca8a04; }
+  .r-U { background: rgba(148, 163, 184, 0.2); color: #e2e8f0; border: 1px solid #64748b; }
+  .r-C { background: rgba(51, 65, 85, 0.5); color: #94a3b8; border: 1px solid #475569; }
+  .r-L { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #059669; }
+  .ibtn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    border-radius: 6px;
+    padding: 4px 7px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .ibtn:hover { color: var(--text); border-color: var(--accent); }
+  .x { background: none; border: none; color: var(--muted); font-size: 18px; padding: 2px 6px; cursor: pointer; line-height: 1; }
+  .x:hover { color: #fca5a5; }
+  .bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(15, 23, 42, 0.97);
+    border-top: 1px solid var(--border);
+    padding: 10px 12px;
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    z-index: 20;
+  }
+  .bar button { flex: 1; max-width: 220px; }
+  .mod {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .mod.open { display: flex; }
+  .box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 460px;
+    padding: 16px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .box h3 { margin: 0 0 12px; font-size: 17px; }
+  .fld { margin-bottom: 10px; }
+  .fld label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .fld input, .fld select, .fld textarea { width: 100%; }
+  .acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 16px; font-size: 14px; }
+  .disclaimer {
+    max-width: 720px;
+    margin: 18px auto 0;
+    padding: 0 14px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.45;
+    text-align: center;
+  }
+  #prevImg {
+    width: 100%;
+    max-width: 300px;
+    display: block;
+    margin: 0 auto 10px;
+    border-radius: 12px;
+    background: #0b1220;
+  }
+  #prevMeta { font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 8px; }
+  #prevText { font-size: 13px; color: var(--text); white-space: pre-wrap; line-height: 1.45; background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="row">
+    <select id="deckSelect"></select>
+    <button class="btn pri" onclick="openM('mNew')">+ List</button>
+    <button class="btn" onclick="openM('mImpList')">Import List</button>
+    <button class="btn" onclick="openBak()">Backup</button>
+  </div>
+  <div class="plab">
+    <span id="pTxt">0 / 0 cards</span>
+    <span id="pPct">0%</span>
+  </div>
+  <div class="pbar"><div class="pfill" id="pFill"></div></div>
+  <div class="row">
+    <input type="text" id="q" placeholder="Search card or set..." oninput="render()" style="flex:1">
+    <select id="rf" onchange="render()">
+      <option value="ALL">All Rarities</option>
+      <option value="M">Mythic (M)</option>
+      <option value="R">Rare (R)</option>
+      <option value="U">Uncommon (U)</option>
+      <option value="C">Common (C)</option>
+      <option value="L">Land (L)</option>
+    </select>
+  </div>
+  <div class="pills" id="stPills">
+    <button class="pill active" data-s="ALL" onclick="setSt('ALL')">All</button>
+    <button class="pill" data-s="REM" onclick="setSt('REM')">Remaining</button>
+    <button class="pill" data-s="CHK" onclick="setSt('CHK')">Checked</button>
+    <select id="sortSel" onchange="render()" style="margin-left:auto;padding:4px 8px;font-size:12px;border-radius:99px">
+      <option value="cat">Sort: Category</option>
+      <option value="name">Sort: Name</option>
+      <option value="set">Sort: Set #</option>
+    </select>
+  </div>
+</header>
+
+<main id="out"></main>
+
+<div class="disclaimer">
+  Unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved/endorsed by Wizards. Card data and images are fetched directly from Scryfall API.
+</div>
+
+<div class="bar">
+  <button class="btn pri" onclick="openAdd()">+ Add / Import Cards</button>
+  <button class="btn del" onclick="delList()">Delete List</button>
+</div>
+
+<div class="mod" id="mNew">
+  <div class="box">
+    <h3>New Deck or Wishlist</h3>
+    <div class="fld"><label>List Name</label><input id="nName" placeholder="e.g., Edgar Markov or Cards Wanted"></div>
+    <div class="fld">
+      <label>Type</label>
+      <select id="nType">
+        <option value="deck">Deck Checklist</option>
+        <option value="wishlist">Cards Wanted / Wishlist</option>
+      </select>
+    </div>
+    <div class="fld">
+      <label>Paste Cards (Optional — one per line)</label>
+      <textarea id="nPaste" rows="5" placeholder="1 Sol Ring (EOC) 57 [U]&#10;1 Cyclonic Rift [M]"></textarea>
+    </div>
+    <div class="acts">
+      <button class="btn" onclick="closeM()">Cancel</button>
+      <button class="btn pri" onclick="mkList()">Create</button>
+    </div>
+  </div>
+</div>
+
+<div class="mod" id="mImpList">
+  <div class="box">
+    <h3>Import Deck or Wishlist</h3>
+    <div class="fld"><label>List Name</label><input id="iName" placeholder="e.g., Moxfield Bard Export"></div>
+    <div class="fld">
+      <label>Type</label>
+      <select id="iType">
+        <option value="deck">Deck Checklist</option>
+        <option value="wishlist">Cards Wanted / Wishlist</option>
+      </select>
+    </div>
+    <div class="fld">
+      <label>Load from File (.txt, .md, .csv, .json — optional)</label>
+      <input type="file" id="fList" accept=".txt,.md,.csv,.json,text/*" onchange="loadListFile(event)">
+    </div>
+    <div class="fld">
+      <label>Paste Decklist (supports Moxfield, Arena, headers like Commander/Creatures, set/num, [M/R/U/C/L], or JSON)</label>
+      <textarea id="iPaste" rows="8" placeholder="Commander&#10;1 Bard, King of Dale (HOB) 144 [R]&#10;&#10;Creatures&#10;1 Archmage Emeritus (STX) 37 [R]&#10;1x Sol Ring"></textarea>
+    </div>
+    <div class="fld" style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)">
+      <label style="margin:0;white-space:nowrap">Default Rarity:</label>
+      <select id="iRar" style="flex:1">
+        <option value="R">Rare (R)</option>
+        <option value="M">Mythic (M)</option>
+        <option value="U">Uncommon (U)</option>
+        <option value="C">Common (C)</option>
+        <option value="L">Land (L)</option>
+      </select>
+    </div>
+    <div class="acts">
+      <button class="btn" onclick="closeM()">Cancel</button>
+      <button class="btn pri" onclick="impList()">Import List</button>
+    </div>
+  </div>
+</div>
+
+<div class="mod" id="mAdd">
+  <div class="box">
+    <h3>Add / Bulk Import Cards</h3>
+    <div class="fld"><label>Category</label><input id="aCat" value="General"></div>
+    <div class="fld">
+      <label>Default Rarity</label>
+      <select id="aRar">
+        <option value="R">Rare (R)</option>
+        <option value="M">Mythic (M)</option>
+        <option value="U">Uncommon (U)</option>
+        <option value="C">Common (C)</option>
+        <option value="L">Land (L)</option>
+      </select>
+    </div>
+    <div class="fld">
+      <label>Paste Cards (supports qty, set, collector #, [M/R/U/C/L])</label>
+      <textarea id="aPaste" rows="6" placeholder="1 Cyclonic Rift [M]&#10;1 Smothering Tithe (WOT) 13 [R]"></textarea>
+    </div>
+    <div class="acts">
+      <button class="btn" onclick="closeM()">Cancel</button>
+      <button class="btn pri" onclick="impCards()">Add Cards</button>
+    </div>
+  </div>
+</div>
+
+<div class="mod" id="mBak">
+  <div class="box">
+    <h3>Backup / Restore JSON</h3>
+    <div class="fld"><textarea id="bData" rows="7"></textarea></div>
+    <div class="acts">
+      <button class="btn" onclick="dlBak()">Download .json</button>
+      <button class="btn" onclick="document.getElementById('fBak').click()">Upload .json</button>
+      <input type="file" id="fBak" accept=".json,application/json" style="display:none" onchange="upBak(event)">
+      <button class="btn" onclick="cpBak()">Copy</button>
+      <button class="btn pri" onclick="rsBak()">Restore</button>
+      <button class="btn" onclick="closeM()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="mod" id="mPrev" onclick="if(event.target===this)closeM()">
+  <div class="box">
+    <h3 id="prevTitle">Card Preview</h3>
+    <div id="prevMeta">Loading from Scryfall...</div>
+    <img id="prevImg" alt="" style="display:none">
+    <div id="prevText" style="display:none"></div>
+    <div class="acts">
+      <button class="btn" onclick="closeM()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const K = "mtg_chk_v1";
+const SEED = [
+  {
+    id: "bard",
+    name: "Bard, King of Dale (B3)",
+    type: "deck",
+    cards: [
+      { qty: 1, name: "Bard, King of Dale", set: "HOB", num: "144", rarity: "R", category: "Commander", checked: false },
+
+      { qty: 1, name: "Alisaie Leveilleur", set: "FIC", num: "9", rarity: "R", category: "Creatures", checked: false },
+      { qty: 1, name: "Alphinaud Leveilleur", set: "FIC", num: "140", rarity: "R", category: "Creatures", checked: false },
+      { qty: 1, name: "Archmage Emeritus", set: "STX", num: "37", rarity: "R", category: "Creatures", checked: false },
+      { qty: 1, name: "Cathar Commando", set: "INR", num: "15", rarity: "C", category: "Creatures", checked: false },
+      { qty: 1, name: "Clinquant Skymage", set: "FDN", num: "33", rarity: "U", category: "Creatures", checked: false },
+      { qty: 1, name: "Hermes, Overseer of Elpis", set: "FIC", num: "36", rarity: "R", category: "Creatures", checked: false },
+      { qty: 1, name: "Kithkeeper", set: "ECL", num: "23", rarity: "R", category: "Creatures", checked: false },
+      { qty: 1, name: "Kykar, Zephyr Awakener", set: "FDN", num: "122", rarity: "M", category: "Creatures", checked: false },
+      { qty: 1, name: "Mischievous Mystic", set: "FDN", num: "47", rarity: "U", category: "Creatures", checked: false },
+      { qty: 1, name: "Spell Queller", set: "INR", num: "248", rarity: "R", category: "Creatures", checked: false },
+      { qty: 1, name: "Tataru Taru", set: "FIC", num: "30", rarity: "R", category: "Creatures", checked: false },
+      { qty: 1, name: "The Wandering Rescuer", set: "DSK", num: "351", rarity: "M", category: "Creatures", checked: false },
+      { qty: 1, name: "Torrential Gearhulk", set: "FIC", num: "272", rarity: "M", category: "Creatures", checked: false },
+      { qty: 1, name: "Urianger Augurelt", set: "FIC", num: "96", rarity: "R", category: "Creatures", checked: false },
+
+      { qty: 1, name: "Brainsurge", set: "MH3", num: "53", rarity: "U", category: "Spells", checked: false },
+      { qty: 1, name: "Champions from Beyond", set: "FIC", num: "11", rarity: "R", category: "Spells", checked: false },
+      { qty: 1, name: "Cleansing Nova", set: "FIC", num: "235", rarity: "R", category: "Spells", checked: false },
+      { qty: 1, name: "Commit // Memory", set: "AKH", num: "211", rarity: "R", category: "Spells", checked: false },
+      { qty: 1, name: "Deep Analysis", set: "TDC", num: "150", rarity: "C", category: "Spells", checked: false },
+      { qty: 1, name: "Dig Through Time", set: "FIC", num: "263", rarity: "R", category: "Spells", checked: false },
+      { qty: 1, name: "Disdainful Stroke", set: "SOA", num: "17", rarity: "C", category: "Spells", checked: false },
+      { qty: 1, name: "Final Judgment", set: "PLST", num: "BOK-4", rarity: "R", category: "Spells", checked: false },
+      { qty: 1, name: "Fumigate", set: "EOC", num: "65", rarity: "R", category: "Spells", checked: false },
+      { qty: 1, name: "Glimmerburst", set: "DSK", num: "62", rarity: "C", category: "Spells", checked: false },
+      { qty: 1, name: "Hop to It", set: "SOA", num: "6", rarity: "U", category: "Spells", checked: false },
+      { qty: 1, name: "Impulse", set: "DMR", num: "56", rarity: "C", category: "Spells", checked: false },
+      { qty: 1, name: "Into the Story", set: "ELD", num: "50", rarity: "U", category: "Spells", checked: false },
+      { qty: 1, name: "Memory Deluge", set: "INR", num: "75", rarity: "R", category: "Spells", checked: false },
+      { qty: 1, name: "Opt", set: "FDN", num: "512", rarity: "C", category: "Spells", checked: false },
+      { qty: 1, name: "Rite of Replication", set: "PLST", num: "ZEN-61", rarity: "R", category: "Spells", checked: false },
+      { qty: 1, name: "Sleight of Hand", set: "SOA", num: "22", rarity: "C", category: "Spells", checked: false },
+      { qty: 1, name: "Spell Pierce", set: "SOA", num: "23", rarity: "C", category: "Spells", checked: false },
+      { qty: 1, name: "Spell Snare", set: "ECL", num: "71", rarity: "U", category: "Spells", checked: false },
+      { qty: 1, name: "Stroke of Midnight", set: "TDC", num: "132", rarity: "U", category: "Spells", checked: false },
+      { qty: 1, name: "Sublime Epiphany", set: "PLST", num: "M21-74", rarity: "M", category: "Spells", checked: false },
+      { qty: 1, name: "Swords to Plowshares", set: "FIC", num: "256", rarity: "U", category: "Spells", checked: false },
+      { qty: 1, name: "Think Twice", set: "FDN", num: "315", rarity: "C", category: "Spells", checked: false },
+      { qty: 1, name: "Unfathomable Truths", set: "MH3", num: "77", rarity: "C", category: "Spells", checked: false },
+      { qty: 1, name: "Vanquish the Horde", set: "INR", num: "49", rarity: "R", category: "Spells", checked: false },
+
+      { qty: 1, name: "Andúril, Flame of the West", set: "LTR", num: "236", rarity: "R", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Arcane Signet", set: "EOC", num: "53", rarity: "C", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Archaeomancer's Map", set: "FIC", num: "230", rarity: "R", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Authority of the Consuls", set: "FIC", num: "232", rarity: "R", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Brainstone", set: "DSC", num: "242", rarity: "U", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Cathars' Crusade", set: "INR", num: "17", rarity: "R", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Clachan Festival", set: "ECL", num: "10", rarity: "U", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Coveted Jewel", set: "PLST", num: "C18-54", rarity: "R", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Dazzling Theater // Prop Room", set: "DSK", num: "3", rarity: "R", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Marble Diamond", set: "CLB", num: "446", rarity: "C", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Mind Stone", set: "CLB", num: "325", rarity: "C", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Prismatic Lens", set: "OTC", num: "264", rarity: "C", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Propaganda", set: "PLST", num: "C16-94", rarity: "U", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Relic of Legends", set: "PLST", num: "DMU-236", rarity: "U", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Sol Ring", set: "EOC", num: "57", rarity: "U", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Sting, the Glinting Dagger", set: "LTR", num: "250", rarity: "R", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Strixhaven Skycoach", set: "SOS", num: "252", rarity: "U", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Summon: Good King Mog XII", set: "FIC", num: "26", rarity: "R", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Talisman of Progress", set: "SCD", num: "283", rarity: "U", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Thought Vessel", set: "PLST", num: "CM2-224", rarity: "C", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Witness Protection", set: "FDN", num: "168", rarity: "C", category: "Artifacts & Enchantments", checked: false },
+      { qty: 1, name: "Worn Powerstone", set: "MH3", num: "298", rarity: "U", category: "Artifacts & Enchantments", checked: false },
+
+      { qty: 1, name: "Adarkar Wastes", set: "EOC", num: "147", rarity: "R", category: "Lands", checked: false },
+      { qty: 1, name: "Ash Barrens", set: "FIC", num: "374", rarity: "C", category: "Lands", checked: false },
+      { qty: 1, name: "Cephalid Coliseum", set: "TDC", num: "349", rarity: "U", category: "Lands", checked: false },
+      { qty: 1, name: "Command Tower", set: "EOC", num: "59", rarity: "C", category: "Lands", checked: false },
+      { qty: 1, name: "Demolition Field", set: "M3C", num: "335", rarity: "U", category: "Lands", checked: false },
+      { qty: 1, name: "Evolving Wilds", set: "PLST", num: "C18-245", rarity: "C", category: "Lands", checked: false },
+      { qty: 1, name: "Exotic Orchard", set: "BLC", num: "131", rarity: "R", category: "Lands", checked: false },
+      { qty: 1, name: "Glacial Fortress", set: "BLC", num: "307", rarity: "R", category: "Lands", checked: false },
+      { qty: 1, name: "Hydroelectric Specimen // Hydroelectric Laboratory", set: "MH3", num: "240", rarity: "U", category: "Lands", checked: false },
+      { qty: 1, name: "Idyllic Beachfront", set: "FIC", num: "404", rarity: "C", category: "Lands", checked: false },
+      { qty: 9, name: "Island", set: "ECL", num: "270", rarity: "L", category: "Lands", checked: false },
+      { qty: 1, name: "Mistrise Village", set: "TDM", num: "261", rarity: "R", category: "Lands", checked: false },
+      { qty: 1, name: "Path of Ancestry", set: "CMR", num: "353", rarity: "C", category: "Lands", checked: false },
+      { qty: 10, name: "Plains", set: "SOS", num: "273", rarity: "L", category: "Lands", checked: false },
+      { qty: 1, name: "Port Town", set: "AFC", num: "255", rarity: "R", category: "Lands", checked: false },
+      { qty: 1, name: "Prairie Stream", set: "TDC", num: "384", rarity: "R", category: "Lands", checked: false },
+      { qty: 1, name: "Scavenger Grounds", set: "CMM", num: "1027", rarity: "R", category: "Lands", checked: false },
+      { qty: 1, name: "Sink into Stupor // Soporific Springs", set: "MH3", num: "241", rarity: "U", category: "Lands", checked: false },
+      { qty: 1, name: "Skycloud Expanse", set: "C20", num: "312", rarity: "R", category: "Lands", checked: false },
+      { qty: 1, name: "Suppression Ray // Orderly Plaza", set: "MH3", num: "260", rarity: "U", category: "Lands", checked: false },
+      { qty: 1, name: "Urza's Saga", set: "MH2", num: "259", rarity: "R", category: "Lands", checked: false }
+    ]
+  },
+  {
+    id: "wish",
+    name: "Cards Wanted / Wishlist",
+    type: "wishlist",
+    cards: [
+      { qty: 1, name: "Teferi's Ageless Insight", set: "M21", num: "76", rarity: "R", category: "Wishlist", checked: false },
+      { qty: 1, name: "The Council of Four", set: "CLB", num: "271", rarity: "R", category: "Wishlist", checked: false },
+      { qty: 1, name: "Rhystic Study", set: "WOT", num: "25", rarity: "R", category: "Wishlist", checked: false }
+    ]
+  }
+];
+
+let S = { decks: [], id: "", st: "ALL" };
+
+function esc(str) {
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function load() {
+  try {
+    const r = JSON.parse(localStorage.getItem(K));
+    if (r && Array.isArray(r.decks) && r.decks.length) {
+      S.decks = r.decks;
+      S.id = r.id || r.decks[0].id;
+      return;
+    }
+  } catch (e) {}
+  S.decks = JSON.parse(JSON.stringify(SEED));
+  S.id = S.decks[0].id;
+  save();
+}
+
+function save() {
+  try {
+    localStorage.setItem(K, JSON.stringify({ decks: S.decks, id: S.id }));
+  } catch (e) {}
+}
+
+function cur() {
+  return S.decks.find(d => d.id === S.id) || S.decks[0];
+}
+
+function parse(txt, cat, defR) {
+  let curCat = cat || "General";
+  const out = [];
+  const lines = txt.split(/\r?\n/);
+  for (let raw of lines) {
+    let l = raw.trim();
+    if (!l) continue;
+    // Skip pure divider lines
+    if (/^[-=]{3,}$/.test(l)) continue;
+    // Detect section headers like "Commander", "Creatures (14)", "SIDEBOARD:", "## Lands"
+    const hdr = l.match(/^(?:#+\s*)?(commander|creatures?|planeswalkers?|battles?|artifacts?|enchantments?|instants?|sorceries?|lands?|spells?|sideboard|maybeboard|deck|wishlist)(?:\s*\(\d+\))?:?$/i);
+    if (hdr) {
+      const h = hdr[1].toLowerCase();
+      if (h.startsWith("commander")) curCat = "Commander";
+      else if (h.startsWith("creature")) curCat = "Creatures";
+      else if (h.startsWith("land")) curCat = "Lands";
+      else if (h.startsWith("artifact") || h.startsWith("enchantment")) curCat = "Artifacts & Enchantments";
+      else if (h.startsWith("instant") || h.startsWith("sorcery") || h.startsWith("spell")) curCat = "Spells";
+      else curCat = hdr[1].replace(/:$/, "");
+      continue;
+    }
+    // Strip trailing foil/etch markers like *F* or *E*
+    l = l.replace(/\s+\*[FE]\*$/i, "").trim();
+
+    let r = defR || "R";
+    const rm = l.match(/\[([MRUCL])\]/i);
+    if (rm) {
+      r = rm[1].toUpperCase();
+      l = l.replace(rm[0], "").trim();
+    }
+    let q = 1;
+    const qm = l.match(/^(\d+)x?\s+/i);
+    if (qm) {
+      q = parseInt(qm[1], 10);
+      l = l.slice(qm[0].length).trim();
+    }
+    let set = "", num = "";
+    // Moxfield / Scryfall style: Name (SET) 123 or Name (SET)
+    const sm = l.match(/\(([A-Za-z0-9]+)\)\s*([A-Za-z0-9-]+)?$/);
+    if (sm) {
+      set = sm[1].toUpperCase();
+      num = sm[2] || "";
+      l = l.slice(0, sm.index).trim();
+    } else {
+      // Arena style: Name SET 123
+      const am = l.match(/\s+([A-Za-z0-9]{2,5})\s+([A-Za-z0-9-]+)$/);
+      if (am) {
+        set = am[1].toUpperCase();
+        num = am[2];
+        l = l.slice(0, am.index).trim();
+      }
+    }
+    if (l) {
+      out.push({ qty: q, name: l, set: set, num: num, rarity: r, category: curCat, checked: false });
+    }
+  }
+  return out;
+}
+
+function loadListFile(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (!document.getElementById("iName").value.trim()) {
+    document.getElementById("iName").value = f.name.replace(/\.[^.]+$/, "");
+  }
+  const r = new FileReader();
+  r.onload = () => { document.getElementById("iPaste").value = r.result; };
+  r.readAsText(f);
+}
+
+function impList() {
+  const raw = document.getElementById("iPaste").value.trim();
+  if (!raw) return alert("Paste a list or choose a file first");
+  const type = document.getElementById("iType").value;
+  const defR = document.getElementById("iRar").value;
+  let name = document.getElementById("iName").value.trim();
+
+  // Support full JSON backup or single deck object import
+  if (raw.startsWith("{") || raw.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.decks) && parsed.decks.length) {
+        const existingIds = new Set(S.decks.map(d => d.id));
+        parsed.decks.forEach(d => {
+          const id = existingIds.has(d.id) ? "l" + Date.now() + Math.random().toString(36).slice(2, 6) : d.id;
+          S.decks.push({
+            id,
+            name: d.name || "Imported Deck",
+            type: d.type || "deck",
+            cards: Array.isArray(d.cards) ? d.cards : []
+          });
+        });
+        S.id = S.decks[S.decks.length - 1].id;
+        save();
+        closeM();
+        render();
+        alert("Imported lists from JSON!");
+        return;
+      }
+      if (Array.isArray(parsed.cards)) {
+        const id = "l" + Date.now();
+        S.decks.push({
+          id,
+          name: name || parsed.name || "Imported Deck",
+          type: parsed.type || type,
+          cards: parsed.cards
+        });
+        S.id = id;
+        save();
+        closeM();
+        render();
+        alert("Imported list!");
+        return;
+      }
+    } catch (_) {}
+  }
+
+  const cards = parse(raw, type === "wishlist" ? "Wishlist" : "General", defR);
+  if (!cards.length) return alert("No valid cards found in that list");
+  const id = "l" + Date.now();
+  S.decks.push({
+    id,
+    name: name || ("Imported " + (type === "wishlist" ? "Wishlist" : "Deck")),
+    type,
+    cards
+  });
+  S.id = id;
+  document.getElementById("iName").value = "";
+  document.getElementById("iPaste").value = "";
+  document.getElementById("fList").value = "";
+  save();
+  closeM();
+  render();
+}
+
+function setSt(s) {
+  S.st = s;
+  document.querySelectorAll("#stPills .pill").forEach(b => b.classList.toggle("active", b.dataset.s === s));
+  render();
+}
+
+function tog(i) {
+  const d = cur();
+  d.cards[i].checked = !d.cards[i].checked;
+  save();
+  render();
+}
+
+function rm(e, i) {
+  e.stopPropagation();
+  cur().cards.splice(i, 1);
+  save();
+  render();
+}
+
+async function previewCard(e, i) {
+  e.stopPropagation();
+  const c = cur().cards[i];
+  document.getElementById("prevTitle").textContent = c.name;
+  document.getElementById("prevMeta").textContent = "Loading from Scryfall...";
+  const img = document.getElementById("prevImg");
+  const txt = document.getElementById("prevText");
+  img.style.display = "none";
+  txt.style.display = "none";
+  openM("mPrev");
+  try {
+    const queryName = c.name.split("//")[0].trim();
+    let url = `https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(queryName)}`;
+    if (c.set) url += `&set=${encodeURIComponent(c.set.toLowerCase())}`;
+    const res = await fetch(url, { headers: { "Accept": "application/json" } });
+    if (!res.ok) throw new Error("Not found");
+    const data = await res.json();
+    const imgs = data.image_uris || (data.card_faces && data.card_faces[0] && data.card_faces[0].image_uris) || {};
+    const imgUrl = imgs.grid || imgs.normal || imgs.jpeg || "";
+    if (imgUrl) {
+      img.src = imgUrl;
+      img.alt = data.name;
+      img.style.display = "block";
+    }
+    const oracle = data.oracle_text || (data.card_faces ? data.card_faces.map(f => `${f.name}: ${f.oracle_text || ""}`).join("\n\n") : "");
+    document.getElementById("prevMeta").textContent = `${data.set_name} (${(data.set || "").toUpperCase()} #${data.collector_number || ""}) · ${data.type_line || ""}`;
+    if (oracle) {
+      txt.textContent = oracle;
+      txt.style.display = "block";
+    }
+  } catch (err) {
+    document.getElementById("prevMeta").textContent = "Offline or card not found on Scryfall.";
+  }
+}
+
+function render() {
+  const sel = document.getElementById("deckSelect");
+  sel.innerHTML = "";
+  S.decks.forEach(d => {
+    const o = document.createElement("option");
+    o.value = d.id;
+    o.textContent = (d.type === "wishlist" ? "[Wanted] " : "") + d.name;
+    if (d.id === S.id) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.onchange = () => { S.id = sel.value; save(); render(); };
+
+  const d = cur();
+  const out = document.getElementById("out");
+  let tot = 0, chk = 0;
+  d.cards.forEach(c => {
+    const q = c.qty || 1;
+    tot += q;
+    if (c.checked) chk += q;
+  });
+  const pct = tot ? Math.round((chk / tot) * 100) : 0;
+  document.getElementById("pTxt").textContent = `${chk} / ${tot} cards`;
+  document.getElementById("pPct").textContent = `${pct}%`;
+  document.getElementById("pFill").style.width = `${pct}%`;
+
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const rf = document.getElementById("rf").value;
+  const sortMode = document.getElementById("sortSel").value;
+  const list = [];
+
+  d.cards.forEach((c, i) => {
+    if (S.st === "REM" && c.checked) return;
+    if (S.st === "CHK" && !c.checked) return;
+    if (rf !== "ALL" && c.rarity !== rf) return;
+    if (q && !`${c.name} ${c.set} ${c.category}`.toLowerCase().includes(q)) return;
+    list.push({ c, i });
+  });
+
+  if (!list.length) {
+    out.innerHTML = '<div class="empty">No matching cards.</div>';
+    return;
+  }
+
+  const cardRow = ({ c, i }) => {
+    const meta = c.set ? `<div class="meta">${esc(c.set)}${c.num ? " #" + esc(c.num) : ""}</div>` : "";
+    return `<div class="card ${c.checked ? "checked" : ""}" onclick="tog(${i})">` +
+      `<div class="chk">${c.checked ? "✓" : ""}</div>` +
+      `<div class="info"><div class="title">${c.qty}x ${esc(c.name)}</div>${meta}</div>` +
+      `<button class="ibtn" onclick="previewCard(event,${i})" title="Preview card">👁</button>` +
+      `<span class="b r-${c.rarity}">${c.rarity}</span>` +
+      `<button class="x" onclick="rm(event,${i})">×</button>` +
+    `</div>`;
+  };
+
+  if (sortMode === "name") {
+    list.sort((a, b) => a.c.name.localeCompare(b.c.name));
+    out.innerHTML = `<div class="cat"><span>Alphabetical</span><span>${list.reduce((s, x) => s + (x.c.qty || 1), 0)}</span></div>` + list.map(cardRow).join("");
+    return;
+  }
+  if (sortMode === "set") {
+    list.sort((a, b) => (a.c.set || "").localeCompare(b.c.set || "") || (a.c.num || "").localeCompare(b.c.num || "", undefined, { numeric: true }));
+    out.innerHTML = `<div class="cat"><span>By Set & Collector #</span><span>${list.reduce((s, x) => s + (x.c.qty || 1), 0)}</span></div>` + list.map(cardRow).join("");
+    return;
+  }
+
+  const grp = {};
+  list.forEach(item => {
+    const catName = item.c.category || "General";
+    if (!grp[catName]) grp[catName] = [];
+    grp[catName].push(item);
+  });
+  out.innerHTML = Object.keys(grp).map(k => {
+    const items = grp[k];
+    const ct = items.reduce((s, x) => s + (x.c.qty || 1), 0);
+    return `<div class="cat"><span>${esc(k)}</span><span>${ct}</span></div>` + items.map(cardRow).join("");
+  }).join("");
+}
+
+function openM(id) { document.getElementById(id).classList.add("open"); }
+function closeM() { document.querySelectorAll(".mod").forEach(m => m.classList.remove("open")); }
+
+function openAdd() {
+  document.getElementById("aCat").value = cur().type === "wishlist" ? "Wishlist" : "General";
+  document.getElementById("aPaste").value = "";
+  openM("mAdd");
+}
+
+function openBak() {
+  document.getElementById("bData").value = JSON.stringify({ decks: S.decks, id: S.id }, null, 2);
+  openM("mBak");
+}
+
+function mkList() {
+  const n = document.getElementById("nName").value.trim();
+  if (!n) return alert("Enter a name");
+  const t = document.getElementById("nType").value;
+  const id = "l" + Date.now();
+  S.decks.push({
+    id: id,
+    name: n,
+    type: t,
+    cards: parse(document.getElementById("nPaste").value, t === "wishlist" ? "Wishlist" : "General", "R")
+  });
+  S.id = id;
+  save();
+  closeM();
+  render();
+}
+
+function impCards() {
+  const cs = parse(
+    document.getElementById("aPaste").value,
+    document.getElementById("aCat").value.trim(),
+    document.getElementById("aRar").value
+  );
+  if (!cs.length) return alert("Paste cards first");
+  cur().cards.push(...cs);
+  save();
+  closeM();
+  render();
+}
+
+function delList() {
+  if (S.decks.length <= 1) return alert("Keep at least 1 list");
+  if (!confirm("Delete this list?")) return;
+  S.decks = S.decks.filter(d => d.id !== S.id);
+  S.id = S.decks[0].id;
+  save();
+  render();
+}
+
+function cpBak() {
+  navigator.clipboard.writeText(document.getElementById("bData").value).then(() => alert("Copied!"));
+}
+
+function dlBak() {
+  const blob = new Blob([document.getElementById("bData").value], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "mtg-checklist-backup.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function upBak(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { document.getElementById("bData").value = r.result; rsBak(); };
+  r.readAsText(f);
+}
+
+function rsBak() {
+  try {
+    const p = JSON.parse(document.getElementById("bData").value);
+    if (!p || !Array.isArray(p.decks) || !p.decks.length) throw 0;
+    S.decks = p.decks;
+    S.id = p.id || p.decks[0].id;
+    save();
+    closeM();
+    render();
+    alert("Restored!");
+  } catch (e) {
+    alert("Invalid JSON");
+  }
+}
+
+load();
+render();
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
