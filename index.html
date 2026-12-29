@@ -203,6 +203,17 @@
   }
   #prevMeta { font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 8px; }
   #prevText { font-size: 13px; color: var(--text); white-space: pre-wrap; line-height: 1.45; background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid var(--border); }
+
+.cpips{display:inline-flex;align-items:center;gap:3px;margin-right:6px;vertical-align:middle}
+.cpip{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;font-size:9px;font-weight:700;line-height:1;border:1px solid rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.cpip-W{background:#f8f6e8;color:#1f1c14}
+.cpip-U{background:#2b7de9;color:#fff}
+.cpip-B{background:#3a3542;color:#f3effa}
+.cpip-R{background:#d9483b;color:#fff}
+.cpip-G{background:#2c8a56;color:#fff}
+.cpip-C{background:#8b939e;color:#fff}
+.cpip-M{background:linear-gradient(135deg,#e2b857,#b66be0,#49a6e9);color:#141218}
+
 </style>
 </head>
 <body>
@@ -602,7 +613,9 @@ async function previewCard(e, i) {
     render();
     const priceEur = data.prices && data.prices.eur ? ` · €${data.prices.eur}` : "";
     const priceUsd = data.prices && data.prices.usd ? ` · $${data.prices.usd}` : "";
-    document.getElementById("prevMeta").textContent = `${data.set_name} (${(data.set || "").toUpperCase()} #${data.collector_number || ""}) · ${data.type_line || ""}${priceEur}${priceUsd}`;
+    const cColors = extractColors(data);
+    const cLabel = cColors.length ? ` · Color: ${cColors.join("/")}` : "";
+    document.getElementById("prevMeta").textContent = `${data.set_name} (${(data.set || "").toUpperCase()} #${data.collector_number || ""}) · ${data.type_line || ""}${cLabel}${priceEur}${priceUsd}`;
     if (oracle) {
       txt.textContent = oracle;
       txt.style.display = "block";
@@ -822,6 +835,38 @@ function saveMetaCache() {
   try { localStorage.setItem(META_K, JSON.stringify(META_CACHE)); } catch (_) {}
 }
 
+
+function extractColors(data) {
+  if (!data) return [];
+  const raw = Array.isArray(data.colors) && data.colors.length
+    ? data.colors
+    : (Array.isArray(data.color_identity) ? data.color_identity : []);
+  const order = ["W", "U", "B", "R", "G"];
+  const set = new Set(raw.map(x => String(x || "").toUpperCase()));
+  const ordered = order.filter(c => set.has(c));
+  if (ordered.length > 1) return ["M"];
+  if (ordered.length === 1) return ordered;
+  const tl = (data.type_line || "").toLowerCase();
+  if (tl.includes("land")) return [];
+  return ["C"];
+}
+
+function renderColorPips(colors) {
+  if (!Array.isArray(colors) || !colors.length) return "";
+  const labels = {
+    W: "White",
+    U: "Blue",
+    B: "Black",
+    R: "Red",
+    G: "Green",
+    C: "Colorless",
+    M: "Multicolor"
+  };
+  return `<span class="cpips" title="${colors.map(c => labels[c] || c).join(", ")}">${
+    colors.map(c => `<span class="cpip cpip-${c}">${c}</span>`).join("")
+  }</span>`;
+}
+
 function mapRarity(r, typeLine) {
   if (/basic land/i.test(typeLine || "")) return "L";
   const m = { mythic: "M", rare: "R", uncommon: "U", common: "C" };
@@ -849,7 +894,9 @@ function applyScryfallCardToEntry(card, data, opts = {}) {
   const rarity = mapRarity(data.rarity, data.type_line);
   const imgs = data.image_uris || (data.card_faces && data.card_faces[0] && data.card_faces[0].image_uris) || {};
   const oracle = data.oracle_text || (data.card_faces ? data.card_faces.map(f => `${f.name}: ${f.oracle_text || ""}`).join("\n\n") : "");
+  const colors = extractColors(data);
   card.meta = {
+    colors,
     rarity,
     set: (data.set || card.set || "").toUpperCase(),
     num: data.collector_number || card.num || "",
@@ -918,7 +965,8 @@ async function syncAllMetadata(force = false) {
         oracle_text: cached.oracle,
         image_uris: cached.imgUrl ? { grid: cached.imgUrl } : undefined,
         artist: cached.artist,
-        prices: cached.prices
+        prices: cached.prices,
+        colors: cached.colors
       }, { overwriteFields: true, reclassifyCategory: false });
       return;
     }
