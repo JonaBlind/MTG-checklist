@@ -1073,5 +1073,48 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   });
 })();
 </script>
+<script>
+function addSingleCard() {
+  const input = document.getElementById("quickCardInput");
+  if (!input) return;
+  const raw = input.value.trim();
+  if (!raw) return;
+
+  const d = typeof cur === "function" ? cur() : null;
+  if (!d || !Array.isArray(d.cards)) return;
+
+  const m = raw.match(/^(?:(\d+)x?\s+)?(?:\(([A-Za-z0-9]+)\)\s+)?(.+?)(?:\s+\(([A-Za-z0-9]+)\)(?:\s+\S+)?)?$/);
+  const qty = m && m[1] ? parseInt(m[1], 10) : 1;
+  const set = ((m && (m[2] || m[4])) || "").toUpperCase();
+  const name = (m ? m[3] : raw).trim();
+  if (!name) return;
+
+  d.cards.push({
+    id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
+    name,
+    set,
+    qty,
+    checked: false,
+    meta: {}
+  });
+
+  input.value = "";
+  if (typeof save === "function") save();
+  if (typeof render === "function") render();
+  if (typeof syncAllMetadata === "function") syncAllMetadata();
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const qi = document.getElementById("quickCardInput");
+  if (qi) {
+    qi.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addSingleCard();
+      }
+    });
+  }
+});
+</script>
 </body>
 </html>
